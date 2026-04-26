@@ -2,14 +2,21 @@ package be.uliege.info0027.student.dedup.api;
 
 import be.uliege.info0027.deduplication.FileDeduplicationBootstrap;
 import be.uliege.info0027.deduplication.FrontendGate;
+import be.uliege.info0027.deduplication.VirtualFileSystem;
+import be.uliege.info0027.deduplication.StorageChecker;
 
 public class OurFileDeduplicationBootstrap implements FileDeduplicationBootstrap{
 
-    @Override
-    public FrontendGate getFrontendGate() {
-        // Tu renvoies ici une instance de la classe qu'on a créée juste au-dessus
-        return new MyFrontendGateImpl();
+    public void initialize(VirtualFileSystem var1) {
+
     }
-    
-    // Tu auras sans doute d'autres méthodes à implémenter ici selon l'interface
+
+    public FrontendGate getFrontendGate() {
+        return (FrontendGate) new Object();
+    }
+
+
+    public StorageChecker getStorageChecker() {
+        return (StorageChecker) new Object();
+    }
 }
