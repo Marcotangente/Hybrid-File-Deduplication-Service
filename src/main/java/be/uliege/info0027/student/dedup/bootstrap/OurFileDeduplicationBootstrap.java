@@ -1,4 +1,4 @@
-package be.uliege.info0027.student.dedup.api;
+package be.uliege.info0027.student.dedup.bootstrap;
 
 import be.uliege.info0027.deduplication.FileDeduplicationBootstrap;
 import be.uliege.info0027.deduplication.FrontendGate;
