@@ -35,3 +35,9 @@ dependencies {
 shadowJar {
     archiveFileName = 'Deduplicator.jar'
 }
+
+task runBasicTest(type: JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'be.uliege.info0027.student.testdedup.BasicTester'
+}
