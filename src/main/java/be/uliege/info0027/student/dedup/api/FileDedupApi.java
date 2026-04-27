@@ -1,19 +1,20 @@
 package be.uliege.info0027.student.dedup.api;
 
 import java.util.stream.Stream;
-import be.uliege.info0027.deduplication.VirtualFileSystem;
-import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.deduplication.FrontendGate;
-import be.uliege.info0027.deduplication.StorageChecker;
 
 public class FileDedupApi implements FrontendGate {
-    public String accept(String var1) {
-        return "";
+
+    @Override
+    public String accept(String arg0) {
+        // TODO Auto-generated method stub
+        return null;
     }
 
-    public Stream<String> acceptStream(String var1) {
-        return new Stream<String>();
+    @Override
+    public Stream<String> acceptStream(String arg0) {
+        // TODO Auto-generated method stub
+        return null;
     }
-
 }
 

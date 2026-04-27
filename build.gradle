@@ -1,11 +1,12 @@
 plugins {
     id 'java'
     id 'com.gradleup.shadow' version '9.3.0'
+    id 'de.infolektuell.jextract' version '1.4.0'
 }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of 25
     }
 }
 
@@ -29,14 +30,44 @@ repositories {
 dependencies {
     implementation 'be.uliege.info0027:filededup-interfaces:1.0.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2' //json
+    testImplementation platform('org.junit:junit-bom:5.10.0')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.platform:junit-platform-launcher'
 }
 
 shadowJar {
     archiveFileName = 'Deduplicator.jar'
 }
 
-task runBasicTest(type: JavaExec) {
-    group = 'verification'
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'be.uliege.info0027.student.testdedup.BasicTester'
+jextract.libraries {
+    def filededup = register('filededup') {
+        header = layout.projectDirectory.file("src/main/native/public/filededup.h")
+        headerClassName = "Filededup"
+        targetPackage = "be.uliege.info0027.student.dedup.nativeapi"
+    }
+    sourceSets.main {
+        jextract.libraries.addLater(filededup)
+    }
 }
+
+sourceSets.main.resources {
+    srcDirs += 'src/main/native'
+}
+
+tasks.named('processResources') {
+    dependsOn('generateFilededupBindings')
+}
+
+tasks.withType(JavaExec).configureEach {
+    jvmArgs += '--enable-native-access=ALL-UNNAMED'
+}
+
+test {
+    useJUnitPlatform()
+    jvmArgs += '--enable-native-access=ALL-UNNAMED'
+    testLogging {
+        showStandardStreams = true
+        events "passed", "skipped", "failed"
+    }
+}
+

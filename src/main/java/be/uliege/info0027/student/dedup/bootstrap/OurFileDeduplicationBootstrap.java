@@ -7,16 +7,22 @@ import be.uliege.info0027.deduplication.StorageChecker;
 
 public class OurFileDeduplicationBootstrap implements FileDeduplicationBootstrap{
 
-    public void initialize(VirtualFileSystem var1) {
-
-    }
-
+    @Override
     public FrontendGate getFrontendGate() {
-        return (FrontendGate) new Object();
+        // TODO Auto-generated method stub
+        return null;
     }
 
-
+    @Override
     public StorageChecker getStorageChecker() {
-        return (StorageChecker) new Object();
+        // TODO Auto-generated method stub
+        return null;
     }
+
+    @Override
+    public void initialize(VirtualFileSystem arg0) {
+        // TODO Auto-generated method stub
+        
+    }
+
 }
