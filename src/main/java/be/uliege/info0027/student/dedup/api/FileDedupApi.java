@@ -1,24 +1,51 @@
 package be.uliege.info0027.student.dedup.api;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Stream;
 import be.uliege.info0027.deduplication.FrontendGate;
+import be.uliege.info0027.deduplication.VirtualFileInfo;
+import be.uliege.info0027.deduplication.VirtualFileSystem;
+import be.uliege.info0027.student.dedup.common.Request;
+import be.uliege.info0027.student.dedup.engine.BatchDeduplicator;
+import be.uliege.info0027.student.dedup.engine.DeduplicatorFactory;
 
 public class FileDedupApi implements FrontendGate {
+    private final VirtualFileSystem vfs;
 
-    @Override
-    public String accept(String arg0) {
-        // TODO Auto-generated method stub
-
-        return null;
+    public FileDedupApi(VirtualFileSystem vfs) {
+        this.vfs = vfs;
     }
 
     @Override
-    public Stream<String> acceptStream(String arg0) {
-        // TODO Auto-generated method stub
-        return null;
-    }
-    
+    public String accept(String json) {
+        try {
+            Request request = JSONUtils.decode(json);
+            List<VirtualFileInfo> files; // namra's job
+            files = new ArrayList<>(); // so it compiles, but remove this after
+            BatchDeduplicator deduplicator = DeduplicatorFactory.createBatchDeduplicator(request.scanType(), files);
+            return JSONUtils.encode(deduplicator.dump());
+        }
 
-    // both methods will probably ask jsondecoder to see if the request is well formated and to read the arguments, then pass the work to an engine created by the factory then return the result
+        catch (Exception e) {
+            return JSONUtils.encode(e.getMessage());
+        }
+    }
+
+    @Override
+    public Stream<String> acceptStream(String json) {
+        try {
+            Request request = JSONUtils.decode(json);
+            List<VirtualFileInfo> files; // namra's job
+            files = new ArrayList<>(); // so it compiles, but remove this after
+            BatchDeduplicator deduplicator = DeduplicatorFactory.createBatchDeduplicator(request.scanType(), files);
+            return deduplicator.dump().stream()
+                    .map(group -> JSONUtils.encodeGroup(group));
+        }
+
+        catch (Exception e) {
+            return Stream.of(JSONUtils.encode(e.getMessage()));
+        }
+    }
 }
 

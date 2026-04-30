@@ -6,7 +6,7 @@ import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.student.dedup.common.ScanType;
 
 public class DeduplicatorFactory {
-    public BatchDeduplicator createBatchDeduplicator(ScanType scanType, List<VirtualFileInfo> files) {
+    public static BatchDeduplicator createBatchDeduplicator(ScanType scanType, List<VirtualFileInfo> files) {
         if (scanType == ScanType.SIMILAR)
             return new SimilarityBasedDeduplicator(files);
 
@@ -19,7 +19,7 @@ public class DeduplicatorFactory {
         return new ExactJavaDeduplicator(files);
     }
 
-    public OnTheFlyDeduplicator createOnTheFlyDeduplicator(List<VirtualFileInfo> files) {
+    public static OnTheFlyDeduplicator createOnTheFlyDeduplicator(List<VirtualFileInfo> files) {
         return new ExactJavaDeduplicator(files);
     }
 }

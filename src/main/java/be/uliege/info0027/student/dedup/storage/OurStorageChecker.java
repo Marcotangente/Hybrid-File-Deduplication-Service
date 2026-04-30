@@ -1,17 +1,29 @@
 package be.uliege.info0027.student.dedup.storage;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
 import be.uliege.info0027.deduplication.VirtualFileSystem;
+import be.uliege.info0027.student.dedup.engine.DeduplicatorFactory;
 import be.uliege.info0027.student.dedup.engine.OnTheFlyDeduplicator;
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.deduplication.StorageChecker;
 
 public class OurStorageChecker implements StorageChecker {
+    private final VirtualFileSystem vfs;
+    private final List<VirtualFileInfo> allFiles;
+    private final OnTheFlyDeduplicator deduplicator;
+
+    public OurStorageChecker(VirtualFileSystem vfs) {
+        this.vfs = vfs;
+        allFiles = new ArrayList<>(); // namra's job
+        deduplicator = DeduplicatorFactory.createOnTheFlyDeduplicator(allFiles);
+    }
 
     @Override
-    public VirtualFileInfo findDuplicate(Path arg0) {
-        // TODO Auto-generated method stub
-        return null;
+    public VirtualFileInfo findDuplicate(Path path) {
+        return deduplicator.getDuplicate(path).orElse(null);
     }
 }
 

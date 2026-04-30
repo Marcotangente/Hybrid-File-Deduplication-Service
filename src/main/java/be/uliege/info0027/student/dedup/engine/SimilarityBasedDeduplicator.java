@@ -39,7 +39,7 @@ public class SimilarityBasedDeduplicator implements BatchDeduplicator, OnTheFlyD
 
         for (ImageSignature sig : signatures) {
 
-            if (sig.file().physicalPath().equals(path))
+            if (sig.file().physicalPath().equals(path.toString()))
                 continue;
 
             if (areImagesSimilar(targetSig.get(), sig.fingerprint())) {
