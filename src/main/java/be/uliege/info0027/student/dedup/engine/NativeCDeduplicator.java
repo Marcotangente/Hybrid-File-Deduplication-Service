@@ -1,74 +1,93 @@
 package be.uliege.info0027.student.dedup.engine;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
 
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.student.dedup.nativeapi.NativeLibLoader;
 import be.uliege.info0027.student.dedup.nativeapi.Filededup;
 
+
+// how to use it
+//try (NativeCDeduplicator dedup = new NativeCDeduplicator(files)) {
+//    var result = dedup.dump();
+//} memory is freed !!
+
 public class NativeCDeduplicator implements BatchDeduplicator, AutoCloseable {
-    private MemorySegment fdHandle = MemorySegment.NULL;
+    private static final MethodHandle free = NativeLibLoader.loadFree();
+
+    private final MemorySegment fd;
+    private final Map<String, VirtualFileInfo> fileMap = new HashMap<>();
 
     public NativeCDeduplicator(List<VirtualFileInfo> files) {
         NativeLibLoader.loadFilededup();
 
-        fdHandle = Filededup.FDInit();
-        if (fdHandle.equals(MemorySegment.NULL)) {
+        fd = Filededup.FDInit();
+        if (fd.equals(MemorySegment.NULL)) {
             throw new RuntimeException("Error while loading filededup");
         }
 
         try (Arena arena = Arena.ofConfined()) {
-            Filededup.FDCheck(fdHandle, arena.allocateFrom("docs/statement.pdf"));
-            Filededup.FDCheck(fdHandle, arena.allocateFrom("../Projet-2/docs/statement.pdf"));
+            // allocate memory for the path then free it after the check
+            for (VirtualFileInfo file : files) {
+                fileMap.put(file.physicalPath(), file);
+                MemorySegment path = arena.allocateFrom(file.physicalPath());
+                Filededup.FDCheck(fd, path);
+            }
         }
     }
 
     @Override
     public List<List<VirtualFileInfo>> dump() {
-        // TODO Auto-generated method stub
-        return null;
-    }
-
-    public List<String> testDump() {
-        if (fdHandle.equals(MemorySegment.NULL)) {
-            return List.of();
-        }
-
-        List<String> results = new ArrayList<>();
-
+        List<List<VirtualFileInfo>> result = new ArrayList<>();
         try (Arena arena = Arena.ofConfined()) {
-            // Alloue un pointeur pour recevoir l'entier 'length'
             MemorySegment lengthPtr = arena.allocate(ValueLayout.JAVA_INT);
-            
-            // Appel au C (char**)
-            MemorySegment resultPtr = Filededup.FDDump(fdHandle, lengthPtr);
-            
-            int length = lengthPtr.get(ValueLayout.JAVA_INT, 0);
+            MemorySegment resultPtr = Filededup.FDDump(fd, lengthPtr);
+            int totalElements = lengthPtr.get(ValueLayout.JAVA_INT, 0);
 
-            // On parcourt le tableau de pointeurs
-            for (int i = 0; i < length; i++) {
-                // On récupère le char* à l'index i
-                MemorySegment strPtr = resultPtr.getAtIndex(ValueLayout.ADDRESS, i);
-                
-                if (strPtr.equals(MemorySegment.NULL)) {
-                    results.add(null); // Marqueur de fin de groupe dans ta liste si besoin
-                } else {
-                    // Conversion char* -> String Java
-                    String path = strPtr.reinterpret(Long.MAX_VALUE).getString(0);
-                    results.add(path);
+            List<VirtualFileInfo> currentGroup = new ArrayList<>();
+            for (int i = 0; i < totalElements; i++) {
+                MemorySegment currStrPtr = resultPtr.getAtIndex(ValueLayout.ADDRESS, i);
+
+                if (currStrPtr.equals(MemorySegment.NULL)) {
+                    if (!currentGroup.isEmpty()) {
+                        result.add(new ArrayList<>(currentGroup));
+                        currentGroup.clear();
+                    }
+                }
+                else {
+                    String path = currStrPtr.reinterpret(Long.MAX_VALUE).getString(0);
+
+                    VirtualFileInfo virtualFile = fileMap.get(path);
+                    if (virtualFile != null) {
+                        currentGroup.add(virtualFile);
+                    }
                 }
             }
+
+            freeAfterDump(resultPtr);
         }
-        return results;
+
+        return result;
+    }
+
+    private void freeAfterDump(MemorySegment memory) {
+        try {
+            if (!memory.equals(MemorySegment.NULL))
+                free.invokeExact(memory);
+        }
+        catch (Throwable t) {
+            throw new RuntimeException("Failed to free memory", t);
+        }
     }
 
     @Override
     public void close() {
-        if (!fdHandle.equals(MemorySegment.NULL)) {
-            Filededup.FDFree(fdHandle);
-            fdHandle = MemorySegment.NULL;
-        }
+        if (!fd.equals(MemorySegment.NULL))
+            Filededup.FDFree(fd);
     }
 }
