@@ -6,19 +6,19 @@ import java.util.List;
 
 import be.uliege.info0027.deduplication.VirtualFileSystem;
 import be.uliege.info0027.student.dedup.engine.DeduplicatorFactory;
-import be.uliege.info0027.student.dedup.engine.OnTheFlyDeduplicator;
+import be.uliege.info0027.student.dedup.engine.UnitaryDeduplicationStrategy;
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.deduplication.StorageChecker;
 
 public class OurStorageChecker implements StorageChecker {
     private final VirtualFileSystem vfs;
     private final List<VirtualFileInfo> allFiles;
-    private final OnTheFlyDeduplicator deduplicator;
+    private final UnitaryDeduplicationStrategy deduplicator;
 
     public OurStorageChecker(VirtualFileSystem vfs) {
         this.vfs = vfs;
         allFiles = new ArrayList<>(); // namra's job
-        deduplicator = DeduplicatorFactory.createOnTheFlyDeduplicator(allFiles);
+        deduplicator = DeduplicatorFactory.createUnitaryDeduplicator(allFiles);
     }
 
     @Override

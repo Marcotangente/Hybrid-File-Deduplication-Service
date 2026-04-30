@@ -5,6 +5,6 @@ import java.util.Optional;
 
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 
-public interface OnTheFlyDeduplicator extends DeduplicationStrategy {
+public interface UnitaryDeduplicationStrategy {
     Optional<VirtualFileInfo> getDuplicate(Path path);
 }

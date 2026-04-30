@@ -45,9 +45,7 @@ public class TestDedup {
 
     @Test
     void testC() {
-        try (NativeCDeduplicator dedup = new NativeCDeduplicator(files)) {
-            printDumpResult(dedup.dump());
-        }
+        printDumpResult(new NativeCDeduplicator(files).dump());
     }
 
     @Test

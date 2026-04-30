@@ -1,0 +1,62 @@
+package be.uliege.info0027.student.dedup.engine;
+
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import be.uliege.info0027.deduplication.VirtualFileInfo;
+
+public abstract class AbstractHybridDeduplicatorTemplate<S> implements BatchDeduplicationStrategy, UnitaryDeduplicationStrategy {
+
+    private record FileSignature<S>(VirtualFileInfo file, S signature) {}
+
+    private final List<List<FileSignature<S>>> groups = new ArrayList<>();
+
+    public AbstractHybridDeduplicatorTemplate(List<VirtualFileInfo> files) {
+        for (VirtualFileInfo file : files)
+            computeSignature(Paths.get(file.physicalPath())).ifPresent(sig -> add(file, sig));
+    }
+
+    private void add(VirtualFileInfo file, S signature) {
+        for (List<FileSignature<S>> group : groups) {
+            if (isMatch(signature, group.get(0).signature())) {
+                group.add(new FileSignature<>(file, signature));
+                return;
+            }
+        }
+
+        List<FileSignature<S>> newGroup = new ArrayList<>();
+        newGroup.add(new FileSignature<>(file, signature));
+        groups.add(newGroup);
+    }
+
+    protected abstract boolean isMatch(S s1, S s2);
+
+    protected abstract Optional<S> computeSignature(Path path);
+
+    @Override
+    public List<List<VirtualFileInfo>> dump() {
+        return groups.stream()
+            .filter(group -> group.size() > 1)
+            .map(group -> group.stream() // maps the group of {vfi, sig} to group of vfi
+                .map(FileSignature::file) // maps a {vfi, sig} to vfi
+                .toList())
+            .toList();
+    }
+
+    @Override
+    public Optional<VirtualFileInfo> getDuplicate(Path path) {
+        Optional<S> sig = computeSignature(path);
+        if (sig.isEmpty())
+            return Optional.empty();
+
+        return groups.stream()
+        .filter(group -> isMatch(sig.get(), group.get(0).signature())) // only groups with same signature
+        .flatMap(List::stream) // just a stream of all FileSignature, no more groups
+        .map(FileSignature::file)
+        .filter(f -> !f.physicalPath().equals(path.toString()))
+        .findFirst();
+    }
+}

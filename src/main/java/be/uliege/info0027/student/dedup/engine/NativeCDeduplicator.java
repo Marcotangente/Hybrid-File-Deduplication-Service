@@ -6,21 +6,28 @@ import java.util.List;
 import java.util.Map;
 import java.lang.foreign.*;
 import java.lang.invoke.MethodHandle;
+import java.lang.ref.Cleaner;
+import java.lang.ref.Cleaner.Cleanable;
 
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.student.dedup.nativeapi.NativeLibLoader;
 import be.uliege.info0027.student.dedup.nativeapi.Filededup;
 
+public class NativeCDeduplicator implements BatchDeduplicationStrategy {
+    private static final MethodHandle FREE = NativeLibLoader.loadFree();
+    private static final Cleaner CLEANER = Cleaner.create();
 
-// how to use it
-//try (NativeCDeduplicator dedup = new NativeCDeduplicator(files)) {
-//    var result = dedup.dump();
-//} memory is freed !!
-
-public class NativeCDeduplicator implements BatchDeduplicator, AutoCloseable {
-    private static final MethodHandle free = NativeLibLoader.loadFree();
+    private record FreeAction(MemorySegment fd) implements Runnable {
+        @Override
+        public void run() {
+            if (!fd.equals(MemorySegment.NULL))
+                Filededup.FDFree(fd);
+        }
+    }
 
     private final MemorySegment fd;
+    @SuppressWarnings("unused")
+    private final Cleanable cleanable;
     private final Map<String, VirtualFileInfo> fileMap = new HashMap<>();
 
     public NativeCDeduplicator(List<VirtualFileInfo> files) {
@@ -30,6 +37,9 @@ public class NativeCDeduplicator implements BatchDeduplicator, AutoCloseable {
         if (fd.equals(MemorySegment.NULL)) {
             throw new RuntimeException("Error while loading filededup");
         }
+
+        // the memory of fd will be free when the Deduplicator is garbage collected
+        this.cleanable = CLEANER.register(this, new FreeAction(fd));
 
         try (Arena arena = Arena.ofConfined()) {
             // allocate memory for the path then free it after the check
@@ -78,16 +88,10 @@ public class NativeCDeduplicator implements BatchDeduplicator, AutoCloseable {
     private void freeAfterDump(MemorySegment memory) {
         try {
             if (!memory.equals(MemorySegment.NULL))
-                free.invokeExact(memory);
+                FREE.invokeExact(memory);
         }
         catch (Throwable t) {
             throw new RuntimeException("Failed to free memory", t);
         }
-    }
-
-    @Override
-    public void close() {
-        if (!fd.equals(MemorySegment.NULL))
-            Filededup.FDFree(fd);
     }
 }
