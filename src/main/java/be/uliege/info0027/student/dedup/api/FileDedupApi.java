@@ -20,13 +20,8 @@ public class FileDedupApi implements FrontendGate {
     @Override
     public String accept(String json) {
         try {
-            Request request = JSONUtils.decode(json);
-            List<VirtualFileInfo> files; // namra's job
-            files = new ArrayList<>(); // so it compiles, but remove this after
-            BatchDeduplicationStrategy deduplicator = DeduplicatorFactory.createBatchDeduplicator(request.scanType(), files);
-            return JSONUtils.encode(deduplicator.dump());
+            return JSONUtils.encode(getDeduplicator(json).dump());
         }
-
         catch (Exception e) {
             return JSONUtils.encode(e.getMessage());
         }
@@ -35,17 +30,24 @@ public class FileDedupApi implements FrontendGate {
     @Override
     public Stream<String> acceptStream(String json) {
         try {
-            Request request = JSONUtils.decode(json);
-            List<VirtualFileInfo> files; // namra's job
-            files = new ArrayList<>(); // so it compiles, but remove this after
-            BatchDeduplicationStrategy deduplicator = DeduplicatorFactory.createBatchDeduplicator(request.scanType(), files);
-            return deduplicator.dump().stream()
+            return getDeduplicator(json).dump().stream()
                     .map(group -> JSONUtils.encodeGroup(group));
         }
-
         catch (Exception e) {
             return Stream.of(JSONUtils.encode(e.getMessage()));
         }
+    }
+
+    private BatchDeduplicationStrategy getDeduplicator(String json) {
+        Request request = JSONUtils.decode(json);
+
+        return switch (request.actionType()) {
+            case SCAN_DUPLICATES -> {
+                List<VirtualFileInfo> files; // namra's job
+                files = new ArrayList<>(); // so it compiles, but remove this after
+                yield DeduplicatorFactory.createBatchDeduplicator(request.scanType(), files);
+            }
+        };
     }
 }
 

@@ -8,6 +8,8 @@ import java.util.stream.Collectors;
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.student.dedup.common.Request;
 import be.uliege.info0027.student.dedup.common.ScanType;
+import be.uliege.info0027.student.dedup.common.ActionType;
+import be.uliege.info0027.student.dedup.common.EnumUtils;
 
 public class JSONUtils {
 
@@ -31,16 +33,13 @@ public class JSONUtils {
         }
 
         String action = getValue(json, "action");
-        String scanTypeStr = getValue(json, "scan_type");
+        String scanType = getValue(json, "scan_type");
         String path = getValue(json, "path");
         String user = getValue(json, "user");
 
-        if (!"scan_duplicates".equals(action)) {
-            throw new IllegalArgumentException("Invalid action : " + action);
-        }
-
         return new Request(
-            ScanType.fromString(scanTypeStr),
+            EnumUtils.fromString(ActionType.class, action),
+            EnumUtils.fromString(ScanType.class, scanType),
             path,
             user
         );

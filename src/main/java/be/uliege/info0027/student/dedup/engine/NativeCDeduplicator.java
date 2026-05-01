@@ -88,7 +88,7 @@ public class NativeCDeduplicator implements BatchDeduplicationStrategy {
         return result;
     }
 
-    private void freeAfterDump(MemorySegment memory) {
+    private static void freeAfterDump(MemorySegment memory) {
         try {
             if (!memory.equals(MemorySegment.NULL))
                 FREE.invokeExact(memory);
