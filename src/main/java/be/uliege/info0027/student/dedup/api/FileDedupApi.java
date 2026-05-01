@@ -11,10 +11,10 @@ import be.uliege.info0027.student.dedup.engine.BatchDeduplicationStrategy;
 import be.uliege.info0027.student.dedup.engine.DeduplicatorFactory;
 
 public class FileDedupApi implements FrontendGate {
-    private final VirtualFileSystem vfs;
+    private final VirtualFileSystem VFS;
 
     public FileDedupApi(VirtualFileSystem vfs) {
-        this.vfs = vfs;
+        this.VFS = vfs;
     }
 
     @Override

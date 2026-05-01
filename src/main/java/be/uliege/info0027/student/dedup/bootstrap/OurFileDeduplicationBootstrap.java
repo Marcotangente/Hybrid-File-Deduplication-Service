@@ -7,7 +7,7 @@ import be.uliege.info0027.student.dedup.api.FileDedupApi;
 import be.uliege.info0027.student.dedup.storage.GlobalDeduplicationDetector;
 import be.uliege.info0027.deduplication.StorageChecker;
 
-public class OurFileDeduplicationBootstrap implements FileDeduplicationBootstrap{
+public class OurFileDeduplicationBootstrap implements FileDeduplicationBootstrap {
 
     private FrontendGate frontendGate = null;
     private StorageChecker storageChecker = null;

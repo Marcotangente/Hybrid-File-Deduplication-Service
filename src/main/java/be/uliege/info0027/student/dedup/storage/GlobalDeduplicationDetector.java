@@ -11,17 +11,16 @@ import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.deduplication.StorageChecker;
 
 public class GlobalDeduplicationDetector implements StorageChecker {
-    private final List<VirtualFileInfo> allFiles;
-    private final UnitaryDeduplicationStrategy deduplicator;
+    private final UnitaryDeduplicationStrategy DEDUPLICATOR;
 
     public GlobalDeduplicationDetector(VirtualFileSystem vfs) {
-        allFiles = new ArrayList<>(); // namra's job
-        deduplicator = DeduplicatorFactory.createUnitaryDeduplicator(allFiles);
+        List<VirtualFileInfo> allFiles = new ArrayList<>(); // namra's job
+        DEDUPLICATOR = DeduplicatorFactory.createUnitaryDeduplicator(allFiles);
     }
 
     @Override
     public VirtualFileInfo findDuplicate(Path path) {
-        return deduplicator.getDuplicate(path).orElse(null);
+        return DEDUPLICATOR.getDuplicate(path).orElse(null);
     }
 }
 

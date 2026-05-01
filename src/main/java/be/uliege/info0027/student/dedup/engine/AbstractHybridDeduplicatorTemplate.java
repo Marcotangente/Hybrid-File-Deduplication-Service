@@ -20,15 +20,19 @@ public abstract class AbstractHybridDeduplicatorTemplate<S> implements BatchDedu
      */
     private record FileSignature<S>(VirtualFileInfo file, S signature) {}
 
-    private final List<List<FileSignature<S>>> groups = new ArrayList<>();
+    private final List<List<FileSignature<S>>> GROUPS = new ArrayList<>();
 
     public AbstractHybridDeduplicatorTemplate(List<VirtualFileInfo> files) {
         for (VirtualFileInfo file : files)
             computeSignature(Paths.get(file.physicalPath())).ifPresent(sig -> add(file, sig));
     }
 
+    protected abstract boolean isMatch(S s1, S s2);
+
+    protected abstract Optional<S> computeSignature(Path path);
+
     private void add(VirtualFileInfo file, S signature) {
-        for (List<FileSignature<S>> group : groups) {
+        for (List<FileSignature<S>> group : GROUPS) {
             if (isMatch(signature, group.get(0).signature())) {
                 group.add(new FileSignature<>(file, signature));
                 return;
@@ -37,16 +41,12 @@ public abstract class AbstractHybridDeduplicatorTemplate<S> implements BatchDedu
 
         List<FileSignature<S>> newGroup = new ArrayList<>();
         newGroup.add(new FileSignature<>(file, signature));
-        groups.add(newGroup);
+        GROUPS.add(newGroup);
     }
-
-    protected abstract boolean isMatch(S s1, S s2);
-
-    protected abstract Optional<S> computeSignature(Path path);
 
     @Override
     public List<List<VirtualFileInfo>> dump() {
-        return groups.stream()
+        return GROUPS.stream()
             .filter(group -> group.size() > 1)
             .map(group -> group.stream() // maps the group of {vfi, sig} to group of vfi
                 .map(FileSignature::file) // maps a {vfi, sig} to vfi
@@ -60,7 +60,7 @@ public abstract class AbstractHybridDeduplicatorTemplate<S> implements BatchDedu
         if (sig.isEmpty())
             return Optional.empty();
 
-        return groups.stream()
+        return GROUPS.stream()
         .filter(group -> isMatch(sig.get(), group.get(0).signature())) // only groups with same signature
         .flatMap(List::stream) // just a stream of all FileSignature, no more groups
         .map(FileSignature::file)
