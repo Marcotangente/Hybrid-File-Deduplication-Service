@@ -4,7 +4,7 @@ import be.uliege.info0027.deduplication.FileDeduplicationBootstrap;
 import be.uliege.info0027.deduplication.FrontendGate;
 import be.uliege.info0027.deduplication.VirtualFileSystem;
 import be.uliege.info0027.student.dedup.api.FileDedupApi;
-import be.uliege.info0027.student.dedup.storage.OurStorageChecker;
+import be.uliege.info0027.student.dedup.storage.GlobalDeduplicationDetector;
 import be.uliege.info0027.deduplication.StorageChecker;
 
 public class OurFileDeduplicationBootstrap implements FileDeduplicationBootstrap{
@@ -25,7 +25,7 @@ public class OurFileDeduplicationBootstrap implements FileDeduplicationBootstrap
     @Override
     public void initialize(VirtualFileSystem vfs) {
         frontendGate = new FileDedupApi(vfs);
-        storageChecker = new OurStorageChecker(vfs);
+        storageChecker = new GlobalDeduplicationDetector(vfs);
     }
 
 }
