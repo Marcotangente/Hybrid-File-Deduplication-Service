@@ -8,8 +8,16 @@ import java.util.Optional;
 
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 
+/**
+ * Abstract template for a hybrid deduplication which implements the two deduplication strategies.
+ * This implementation works by associating each file with a signature of type S.
+ * The subclasses have to provide a way of computing the signature and a way of comparing the signatures to know if they match.
+ */
 public abstract class AbstractHybridDeduplicatorTemplate<S> implements BatchDeduplicationStrategy, UnitaryDeduplicationStrategy {
 
+    /**
+     * Association of a VirtualFileInfo and its signature S
+     */
     private record FileSignature<S>(VirtualFileInfo file, S signature) {}
 
     private final List<List<FileSignature<S>>> groups = new ArrayList<>();

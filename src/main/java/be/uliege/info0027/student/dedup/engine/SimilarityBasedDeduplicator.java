@@ -1,11 +1,8 @@
 package be.uliege.info0027.student.dedup.engine;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 import org.opencv.core.*;
 import org.opencv.imgcodecs.Imgcodecs;
@@ -14,6 +11,9 @@ import nu.pattern.OpenCV;
 
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 
+/**
+ * Implements the AbstractHybridDeduplicatorTemplate using OpenCV.
+ */
 public class SimilarityBasedDeduplicator extends AbstractHybridDeduplicatorTemplate<Mat> {
     static {
         OpenCV.loadLocally(); 

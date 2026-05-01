@@ -13,6 +13,9 @@ import be.uliege.info0027.deduplication.VirtualFileInfo;
 import be.uliege.info0027.student.dedup.nativeapi.NativeLibLoader;
 import be.uliege.info0027.student.dedup.nativeapi.Filededup;
 
+/**
+ * Implements the BatchDeduplicationStrategy using the Filededup library of the first project.
+ */
 public class NativeCDeduplicator implements BatchDeduplicationStrategy {
     private static final MethodHandle FREE = NativeLibLoader.loadFree();
     private static final Cleaner CLEANER = Cleaner.create();

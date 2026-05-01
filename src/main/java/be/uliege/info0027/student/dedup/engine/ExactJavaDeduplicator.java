@@ -12,6 +12,9 @@ import java.util.Optional;
 
 import be.uliege.info0027.deduplication.VirtualFileInfo;
 
+/**
+ * Implements the AbstractHybridDeduplicatorTemplate using SHA-256.
+ */
 public class ExactJavaDeduplicator extends AbstractHybridDeduplicatorTemplate<String> {
 
     public ExactJavaDeduplicator(List<VirtualFileInfo> files) {
