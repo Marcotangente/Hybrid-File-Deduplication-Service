@@ -1,0 +1,211 @@
+\section{pdcCreate : 2d}
+
+Pour créer un arbre le plus équilibré possible, lorsqu'on doit choisir un point $p$ à utiliser comme noeud courant,
+vu les propriétés d'arbres binaire de recherche, il faudrait idéalement qu'il y ait le même nombre de points qui soient
+considérés comme inférieurs à $p$ que de points supérieurs à $p$. Un tel point serait la médiane des points disponibles.
+Une solution à ce problème est un algorithme de sélection, qui permettrait de trouver la médiane puis de répartir les
+points restants en deux parties.
+Comme la manière de comparer les points change à chaque profondeur de l'arbre, il faudrait refaire ces opérations pour chaque noeud.
+L'algorithme de sélection devant être le plus efficace possible, nous avons choisis d'implémenter l'\texttt{Introselect}, qui
+est un algorithme de complexité temporelle $\mathcal O(N)$ dans tous les cas, utilisant principalement le \texttt{Quickselect}
+($\mathcal O(N)$ et $\mathcal O(N^2)$ dans le meilleur et pire cas respectivement), mais qui bascule sur l'algorithme \texttt{Median of Medians}
+($\mathcal O(N)$ dans tous les cas, mais généralement plus lent que le QuickSelect) si le QuickSelect tombe dans un cas où il est trop lent.
+
+Après avoir obtenu la médiane, nous appliquons un \texttt{threeWayPartition}, ce qui permet de séparer les points en trois groupes, ceux qui iront dans l'arbre de gauche,
+ceux qui sont potentiellement des doublons, et ceux qui irons dans l'arbre de droite.
+Nous parcourons les potentiels doublons pour les regrouper en un noeud, et puis nous passons à un appel récursif pour les noeuds de gauche et de droite.
+
+\subsection{Pseudo-Code}
+
+Ce pseudo-code considère qu'un tableau de taille $N$ commence à l'indice $0$ et fini à l'indice $N - 1$.
+
+\begin{pseudocode}
+    \Procname{$\proc{pdctCreate}(lpoints, lvalues)$}
+    \li $P = \text{``create a new pdct''}$
+    \li $nodeArray = \text{``create a new array of nodes from lpoints and lvalue''}$
+    \li $P.size = lpoints.size$
+    \li $P.root = \proc{extractNodeFromMiddleOfArray}(nodeArray, P.size, 0)$
+    \li \Return $P$
+    \End
+\end{pseudocode}
+
+\begin{pseudocode}
+    \Procname{$\proc{extractNodeFromMiddleOfArray}(array, arraySize, depth)$}
+    \li \If $arraySize == 1$
+    \li \Then $array[0].depth = depth$
+    \li       \Return $array[0]$ \End
+    \li
+    \li \If $depth\%2 == 0$
+    \li \Then $\proc{compareFunction} = \proc{compareNodesWithX}$
+    \li \Else $\proc{compareFunction} = \proc{compareNodesWithY}$ \End
+    \zi \Comment Pour les commentaires suivants, supposons que la fonction de comparaison porte sur x.
+    \li
+    \li $targetIndex = \lfloor arraySize/2\rfloor $
+    \li $\proc{introselect}(array, 0, arraySize - 1, targetIndex, \proc{compareFunction})$
+    \li $q_1, q_2 = \proc{threeWayPartition}(array, 0, arraySize - 1, targetIndex, \proc{compareFunction})$
+    \li $node = array[q_1]$
+    \li $node.depth = depth$
+    \zi \Comment $array[q_1\ldots q_2].x$ == $array[q_1].x$
+    \li
+    \li $i = q_1 + 1$
+    \li $q_3 = q_2$
+    \li \While $i < q_3$
+    \li \Do \If $array[q_1].key == array[i].key$
+    \li     \Then $\proc{listInsertLast}(node.values, array[i].values.head.value)$
+    \li           $i++$
+    \li     \Else
+    \li           $q_3--$
+    \li           $\proc{swap}(array[i], array[q_3])$ \End \End
+    \zi \Comment $array[0\ldots q_1-1].x$ < $array[q_1]$
+    \zi \Comment $array[q_1\ldots q_3-1].x$ == $array[q_1].x \land array[q_1\ldots q_3-1].y$ == $array[q_1].y$
+    \zi \Comment $array[q_3\ldots q_2-1].x$ == $array[q_1].x \land array[q_3\ldots q_2-1].y \neq array[q_1].y$
+    \li
+    \zi \Comment Lors de la création des noeuds, node.left == \textsc{NIL} et node.right == \textsc{NIL}.
+    \li \If $q_1 > 0$
+    \li \Then $node.left = \proc{extractNodeFromMiddleOfArray}(array, q_1, depth + 1)$
+    \li \End
+    \li \If $q_3 < arraySize$
+    \li $node.right = \proc{extractNodeFromMiddleOfArray}(array + q_3, arraySize - q_3, depth + 1)$
+    \li 
+    \li \Return $node$
+\end{pseudocode}
+
+L'implémentation de \texttt{introselect} et \texttt{threeWayPartition} n'est pas pertinente ici.
+
+\subsection{Analyse}
+
+\subsubsection{Hauteur de l'arbre}
+
+Soit $N$ le nombre de clés/coordonnées et $h(N)$ la hauteur de l'arbre.
+
+Vu la manière dont l'arbre est créé, il sera globalement équilibré. En revanche, comme lors d'un appel à \texttt{extractNodeFromMiddleOfArray},
+les noeuds dont la coordonnée comparée est égale à celle de la médiane sont tous placés dans l'arbre de droite, il peut y avoir un léger déséquilibre.
+
+Dans le meilleur cas, les composantes de chaque coordonnées sont uniques, l'arbre est alors parfaitement équilibré.
+$h(N) =
+\begin{cases}
+0 \text{ si } N = 0 \lor N = 1 \\
+1 + h(\lfloor\frac{N}{2}\rfloor) \text{ si } N > 1
+\end{cases}$
+
+\begin{align}
+h(N) &= 1 + h(\lfloor\frac{N}{2}\rfloor) \\
+     &= 1 + 1 + h(\lfloor\frac{N}{4}\rfloor) \\
+     &= 1 + 1 + 1 + h(\lfloor\frac{N}{8}\rfloor) \\
+     &~\vdots \\
+     &= k + h(\lfloor\frac{N}{2^k}\rfloor) \\
+     &= \lfloor \log_2(N)\rfloor + h(1) \\
+     &= \lfloor \log_2(N)\rfloor
+\end{align}
+
+Le pire cas est celui qui maximiserait les déséquilibres tout en ayant aucun doublon, il n'est pas possible de faire pire que le cas où une coordonnée est la même pour chacune des $N$ clés.
+On aurait alors une fois sur deux un déséquilibre total, mais comme il n'y a aucun doublon, on aurait aussi un équilibre parfait une fois sur deux, les deux cas alterneraient.
+Supposons que la première comparaison serait une de celle causant un déséquilibre total.
+
+Dans ce cas, $h(N) =
+\begin{cases}
+0 \text{ si } N = 0 \lor N = 1 \\
+1 \text{ si } N = 2 \\
+2 + h(\lfloor\frac{N-1}{2}\rfloor) \text{ si } N > 2
+\end{cases}$
+
+Oublions l'arrondis vers le bas afin de simplifier le calcul de la taille,
+cela ne changera de toute manière rien à l'ordre de grandeur.
+
+\begin{align}
+h(N) &\approx 2 + h(\frac{N-1}{2}) \\
+     &\approx 2 + 2 + h(\frac{\frac{N-1}{2}-1}{2}) = 4 + h(\frac{N-3}{4})\\
+     &\approx 6 + h(\frac{N-7}{8})\\
+     &~\vdots \\
+     &\approx 2k + h(\frac{N-2^k+1}{2^k})\\
+     &\approx 2\log_2(N+1) + h(0)\\
+     &\approx 2\log_2(N+1)
+\end{align}
+(En supposant qu'on tombe sur le cas $N = 0$ à la fin, dans tous les cas, $h(N)$ serait
+de l'ordre de $2\log_2(N)$.)
+
+Dans tous les cas, la hauteur de l'arbre est de l'ordre de $\Theta(\log(N))$.
+
+Une approche permettant de ne pas avoir cette alternance équilibre/déséquilibre,
+aurait été de répartir les noeuds dont la coordonnée comparée est égale à celle de la médiane équitablement dans les deux fils du noeud courant.
+Cette approche aurait rendu la recherche exacte linéaire au lieu de logarithmique.
+
+Notons que le vrai meilleur cas serait celui où les $N$ clés sont égales entre elles, l'arbre n'aurait alors qu'un seul noeud.
+
+\subsubsection{Complexité temporelle}
+
+La complexité de \texttt{pdctCreate} est linéarithmique, cette section consiste en la preuve de cette complexité.
+
+La majeure partie de la preuve consiste en la complexité de l'Introselect.
+Notre implémentation fonctionne de cette manière: elle utilise un Quickselect avec un pivot ``Median of 3'',
+et vérifie tous les $k$ partitionnements que la taille de l'intervalle a diminué de moitié.
+Dans le cas échéant, l'algortihme bascule vers le Median of Medians de Blum-Floyd-Pratt-Rivest-Tarjan.
+La meilleure valeur pour la constante $k$ est à déterminer empiriquement.
+
+Un tri par insertion est utilisé comme cas de base pour les sous problèmes de taille inférieure à un seuil constant.
+(Il peut être ignoré dans l'étude asymptotique car le seuil est constant.)
+
+\subsubsubsection{Median of Medians}
+
+Notons la complexité de l'algorithme Median of Medians $T(N)$.
+
+Cet algorithme est un Quickselect qui divise les donnés en $\frac{N}{5}$ groupes, et utilise la médiane
+des médianes des groupes comme pivot.
+Notons $M$ la médiane des médianes. Comme il y a $\frac{N}{5}$ médianes, on sait qu'il y ala moitié, donc $\frac{N}{10}$ de ces médianes qui sont inférieures à $M$.
+Comme chacune des $\frac{N}{10}$ médianes sont des médianes de groupes de $5$ valeurs,
+on sait que dans chaque groupe, il y a forcément au moins $3$ valeurs qui inférieures à $M$, il y a donc au total au moins $\frac{3N}{10}$ valeurs inférieures à $M$.
+De manière symétrique, il y a au moins $\frac{3N}{10}$ valeurs supérieures à $M$.
+
+En choississant $M$ comme pivot, une itération du Quickselect aura dans le pire des cas encore $70\%$ des éléments à traiter.
+Pour calculer la médiane des $\frac{N}{5}$ médianes, c'est un appel récursif qui est fait sur les $\frac{N}{5}$ médianes.
+
+$T(N) \leq T(\frac{N}{5}) + T(\frac{7N}{10}) + cn$, en raison de l'appel récursif pour calculer la médiane des médianes, du pire cas de l'appel suivant du Quickselect et le coup linéaire des calculs des médianes.
+
+Prouvons par l'absurde que $T(N) \in \mathcal O(N)$, supposons que $T(N) \notin \mathcal O(N)$ et donc que
+$\forall c' \in \mathcal R_0^+, \forall n_0 \in \mathcal N_0, \exists n \geq n_0 \text{ tel que } T(n) > c'n$.
+Fixons $c' > 0$. Notons $S = \{n~|~T(n) > c'n\}$. On sait que $S \neq \emptyset$. Comme $S$ est un ensemble non-vide de nombre naturels,
+il existe un minimum $n_{min}$ ($n_{min} > 0$ car $n_0 > 0$) dans cet ensemble. Par définition, $\forall n < n_{min}, T(n) \leq c'n$.
+Donc comme $\frac{n_{min}}{5} < n_{min}$ et $\frac{7n_{min}}{10} < n_{min}$, on a
+\begin{align}
+T(n_{min}) &\leq T(\frac{n_{min}}{5}) + T(\frac{7n_{min}}{10}) + cn_{min} \\
+T(n_{min}) &\leq \frac{c'n_{min}}{5} + \frac{7c'n_{min}}{10} + cn_{min} \\
+T(n_{min}) &\leq \frac{9c'n_{min}}{10} + cn_{min}
+\end{align}
+Or, comme $n_{min} \in S$, $T(n_{min}) > c'n_{min}$. On a donc
+\begin{align}
+                & c'n_{min} < \frac{9c'n_{min}}{10} + cn_{min} \\
+\Leftrightarrow & c' < \frac{9c'}{10} + c \\
+\Leftrightarrow & \frac{c'}{10} < c \\
+\Leftrightarrow & c' < 10c \\
+\end{align}
+
+Ceci contredit l'hypothèse que $T(N) \notin \mathcal O(N)$, car celle-ci implique que $c' < 10c$ doit être vrai $\forall c' > 0$.
+Il n'est donc pas possible que $T(N) \notin \mathcal O(N)$, donc $T(N) \in \mathcal O(N)$.
+
+\subsubsubsection{Introselect}
+
+
+
+Soit $N$ la taille des données.
+Le partitionnement du Quickselect est une opération en $\Theta(N)$.
+Supposons que l'introselect fasse $m$ partitionnements avant de passer à l'autre algorithme.
+Dans ce cas, on sait par construction que tous les $k$ partitionnememts, la taille des données a diminué au moins de moitié.
+Le travail du Quickselect peut donc être borné supérieurement par 
+$$\sum_{i=0}^{m-1}k\frac{N}{2^i} = 2kN - \frac{kN}{2^{m-1}} < 2kN.$$
+Comme il fait au moins un partitionnement, une borne inférieure est $N$.
+
+Ainsi, comme l'algorithme Median of Medians est linéaire, l'appel de celui-ci sur les $\frac{N}{2^m}$ données restantes est linéaire, et l'introselect est bien $\Theta(N)$.
+
+\subsubsubsection{pdctCreate}
+
+L'algorithme parcourt linéairement les listes de points et de valeurs pour initialiser les noeuds, puis appelle \texttt{extractNodeFromMiddleOfArray}.
+
+Notons $T(N)$ la complexité de \texttt{extractNodeFromMiddleOfArray} sur un tableau de taille $N$.
+Cette fonction fais un introselect sur le tableau puis le partitionne afin de regrouper les doublons de clé, ces opérations sont de $\Theta(N)$ dans tous les cas.
+Il y a ensuite un appel récursif pour les deux enfants du noeud choisis.
+
+Dans le meilleur cas, les $N$ clés sont les mêmes, il n'y a alors pas d'appel récursif et
+la complexité temporelle de \texttt{pdctCreate} est de $\Theta(N)$.
+
+Dans le pire cas, si il n'y a pas de doublons dans les clés, on peut supposer pour faciliter le calcul que le tableau est parfaitement séparé en deux.
+On aurait alors $T(N) \leq 2T(\frac{N}{2}) + cN$. Comme $cN \in \Theta(N^{\log_22}) = \Theta(N)$, on déduis par le Master theorem que $T(N) \in \Theta(N\log N)$: la complexité de \texttt{pdctCreate} est bien linéarithmique.
