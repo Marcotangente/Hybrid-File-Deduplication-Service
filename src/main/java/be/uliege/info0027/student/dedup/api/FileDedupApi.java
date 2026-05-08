@@ -1,5 +1,6 @@
 package be.uliege.info0027.student.dedup.api;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -38,15 +39,28 @@ public class FileDedupApi implements FrontendGate {
         }
     }
 
-    private BatchDeduplicationStrategy getDeduplicator(String json) {
+     private BatchDeduplicationStrategy getDeduplicator(String json) {
         Request request = JSONUtils.decode(json);
-
         return switch (request.actionType()) {
             case SCAN_DUPLICATES -> {
-                List<VirtualFileInfo> files = VFS.listContent(request.userId(), request.path());
+                List<VirtualFileInfo> files = getAllFilesRecursively(VFS, request.userId(), request.path());
                 yield DeduplicatorFactory.createBatchDeduplicator(request.scanType(), files);
             }
         };
+    }
+
+    private List<VirtualFileInfo> getAllFilesRecursively(VirtualFileSystem vfs, String userId, String path) {
+        List<VirtualFileInfo> result = new ArrayList<>();
+        List<VirtualFileInfo> contents = vfs.listContent(userId, path);
+
+        for (VirtualFileInfo file : contents) {
+            if (file.isDirectory()) {
+                result.addAll(getAllFilesRecursively(vfs, file.userId(), file.virtualPath()));
+            } else {
+                result.add(file);
+            }
+        }
+        return result;
     }
 }
 
