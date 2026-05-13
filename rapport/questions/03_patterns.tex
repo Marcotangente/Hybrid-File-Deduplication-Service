@@ -1,5 +1,36 @@
-\section{bstRangeSearch}
+\section{Design patterns}
 
-\subsection{Pseudo-Code}
+\subsection{Strategy: \texttt{UnitaryDeduplicationStrategy} and \texttt{BatchDeduplicationStrategy}}
 
-\subsection{Analyse de complexité}
+The requirement for three distinct deduplication engines naturally necessitated the use of the Strategy Pattern
+to handle these interchangeable algorithms.
+This pattern encapsulates each algorithm, allowing the service to remain decoupled from the specific logic used to identify duplicates.
+This ensures that the system can swap implementations at runtime when needed.
+
+Initially, we designed a single strategy interface to serve both the \texttt{FileDedupApi} and the \texttt{GlobalDeduplicationDetector}.
+However, because the legacy C library lacks a function to perform unitary deduplication,
+the \texttt{NativeCDeduplicator} would have been forced to implement a method it cannot support.
+This would have violated the Interface Segregation and Liskov Substitution Principles.
+
+Consequently, we developed two distinct strategies: \texttt{UnitaryDeduplicationStrategy} and \texttt{BatchDeduplicationStrategy}.
+Beyond complying with SOLID principles, this split effectively mirrors the diverging requirements of the Frontend Team and the Storage Team.
+The primary trade-off is the requirement to have two separate interfaces, which may be viewed as an abstraction overhead.
+
+\subsection{Factory: \texttt{DeduplicatorFactory}}
+
+To manage the instantiation of our strategies, which involves several conditional checks, we implemented a Simple Factory. 
+While this is not a formal Factory Method or Abstract Factory design pattern,
+its purpose is to encapsulate the conditional logic and centralize the instantiation of the strategies.
+The clients (\texttt{FileDedupApi} and \texttt{GlobalDeduplicationDetector}) only need to know which strategy interface and what scan type they require,
+remaining entirely unaware of the logic used to select the concrete implementation.
+
+This approach enforces the Single Responsibility and Dependency Inversion principles.
+The factory is the only class that depends on the concrete strategy implementations,
+ensuring that the rest of the program remains decoupled from those specific details.
+The main trade-off is that adding a new deduplication engine requires modifying this class,
+which slightly deviates from the Open/Closed Principle. However, this is a calculated compromise,
+as it prevents modification of all other classes in the system when new engines are introduced.
+
+\subsection{Template: \texttt{AbstractHybridDeduplicatorTemplate}}
+
+

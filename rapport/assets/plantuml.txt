@@ -1,10 +1,12 @@
 @startuml
 
-legend left
+legend top left
   <b>Notation : </b>
   The [*][*] symbol represent a collection of collections
   (List<List<VirtualFileInfo>> for example).
   Capitalized VARIABLES are {readOnly}.
+  <b>Simplification : </b>
+  Details are omitted on the record classes.
 end legend
 
 
@@ -60,15 +62,22 @@ class VirtualFileInfo <<record>> {
     physicalPath: String
 }
 
-class OurFileDeduplicationBootstrap {}
+class OurFileDeduplicationBootstrap {
+    + initialize(fileSystem: VirtualFileSystem)
+    + getFrontendGate(): FrontendGate
+    + getStorageChecker(): StorageChecker
+}
 
 class GlobalDeduplicationDetector {
     - DEDUPLICATOR: UnitaryDeduplicationStrategy
+    + findDuplicate(file: Path): VirtualFileInfo
 }
 
 class FileDedupApi {
     - VFS: VirtualFileSystem
     - getDeduplicator(json: String): BatchDeduplicationStrategy
+    + accept(jsonRequest: String): String
+    + acceptStream(jsonRequest: String): Stream<String>
 }
 
 class JSONUtils {
@@ -87,7 +96,7 @@ class Request <<record>> {
 }
 
 abstract class AbstractHybridDeduplicatorTemplate<S> {
-    - GROUPS: FileSignature<Ѕ> [*][*]
+    - GROUPS: FileGroup<Ѕ> [*]
     # isMatch(s1: S, s2: S): boolean
     # computeSignature(path: Path): S [0..1]
     - add(file: VirtualFileInfo, signature: S)
@@ -95,8 +104,8 @@ abstract class AbstractHybridDeduplicatorTemplate<S> {
     + getDuplicate(path: Path): VirtualFileInfo [0..1]
 }
 
-class FileSignature<S> <<record>> {
-    file: VirtualFileInfo
+class FileGroup<S> <<record>> {
+    files: VirtualFileInfo [*]
     signature: S
 }
 
@@ -112,6 +121,7 @@ class ExactJavaDeduplicator {
 
 class NativeCDeduplicator {
     - {static} freeAfterDump(memory: MemorySegment)
+    +dump(): VirtualFileInfo [*][*]
 }
 
 class SimilarityBasedDeduplicator {
@@ -129,7 +139,7 @@ class FileSystemUtils {
 OurFileDeduplicationBootstrap .up.|> FileDeduplicationBootstrap
 GlobalDeduplicationDetector .up.|> StorageChecker
 FileDedupApi .up.|> FrontendGate
-AbstractHybridDeduplicatorTemplate *-down-> "[*][*]" FileSignature
+AbstractHybridDeduplicatorTemplate *-down-> "[*]" FileGroup
 AbstractHybridDeduplicatorTemplate .up.|> BatchDeduplicationStrategy
 AbstractHybridDeduplicatorTemplate .up.|> UnitaryDeduplicationStrategy
 ExactJavaDeduplicator -up-|> AbstractHybridDeduplicatorTemplate:  <<String>>
@@ -153,6 +163,8 @@ OurFileDeduplicationBootstrap o-down->"1" StorageChecker
 StorageChecker ..> VirtualFileInfo
 DeduplicatorFactory ..> ExactJavaDeduplicator
 DeduplicatorFactory ..> NativeCDeduplicator
+DeduplicatorFactory ..> UnitaryDeduplicationStrategy
+DeduplicatorFactory ..> BatchDeduplicationStrategy
 DeduplicatorFactory ..> SimilarityBasedDeduplicator
 GlobalDeduplicationDetector o-down->"1" UnitaryDeduplicationStrategy
 GlobalDeduplicationDetector ..> DeduplicatorFactory
@@ -160,8 +172,10 @@ FileSystemUtils ..> VirtualFileSystem
 FileSystemUtils ..> VirtualFileInfo
 FileDedupApi ..> FileSystemUtils
 GlobalDeduplicationDetector ..> FileSystemUtils
+UnitaryDeduplicationStrategy ..> VirtualFileInfo
+BatchDeduplicationStrategy ..> VirtualFileInfo
 
-' StorageChecker -[hidden]right- FrontendGate
-' GlobalDeduplicationDetector -[hidden]right- FileDedupApi
+StorageChecker -[hidden]right- FrontendGate
+GlobalDeduplicationDetector -[hidden]right- FileDedupApi
 
 @enduml

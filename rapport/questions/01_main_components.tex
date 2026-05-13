@@ -2,7 +2,9 @@
 
 The two entry points of the service are the \texttt{FileDedupApi}, which implements the \texttt{FrontendGate} interface.
 and the \texttt{GlobalDeduplicationDetector}, which implements the \texttt{StorageChecker} interface.
-They both link the outside world to the engines by asking the DeduplicatorFactory to instantiate a deduplication engine, then asking the engine to perform the work.
+They both link the outside world to the engines by asking the \texttt{FileSystemUtils} the list of all files needed,
+giving it to the \texttt{DeduplicatorFactory} which instantiate a deduplication engine with these files,
+then asking the engine to perform the work.
 The \texttt{FileDedupApi} first calls the \texttt{JSONUtils} to make a Request object and give the result of the deduplication to the \texttt{JSONUtils} to output it in the expected format.
 
 The \texttt{OurFileDeduplicationBootstrap} instantiates the \texttt{FileDedupApi} and the \texttt{GlobalDeduplicationDetector}.
