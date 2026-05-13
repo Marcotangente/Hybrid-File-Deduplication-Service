@@ -1,7 +1,7 @@
 @startuml
 
 legend left
-  <b>Notation :</b>
+  <b>Notation : </b>
   The [*][*] symbol represent a collection of collections
   (List<List<VirtualFileInfo>> for example).
   Capitalized VARIABLES are {readOnly}.
@@ -23,116 +23,121 @@ enum ScanType {
 ' Interfaces
 
 interface FileDeduplicationBootstrap {
-    + initialize(fileSystem:VirtualFileSystem)
-    + getFrontendGate():FrontendGate
-    + getStorageChecker():StorageChecker
+    + initialize(fileSystem: VirtualFileSystem)
+    + getFrontendGate(): FrontendGate
+    + getStorageChecker(): StorageChecker
 }
 
 interface FrontendGate {
-    + accept(String jsonRequest):String
-    + acceptStream(String jsonRequest):Stream<String>
+    + accept(jsonRequest: String): String
+    + acceptStream(jsonRequest: String): Stream<String>
 }
 
 interface StorageChecker {
-    + findDuplicate(file:Path):VirtualFileInfo
+    + findDuplicate(file: Path): VirtualFileInfo
 }
 
 interface BatchDeduplicationStrategy {
-    +dump():VirtualFileInfo [*][*]
+    +dump(): VirtualFileInfo [*][*]
 }
 
 interface UnitaryDeduplicationStrategy {
-    +getDuplicate(path:Path):VirtualFileInfo [0..1]
+    +getDuplicate(path: Path): VirtualFileInfo [0..1]
 }
 
 interface VirtualFileSystem {
-    + listContent(userId:String, virtualPath:String):VirtualFileInfo [*]
-    + listContent():VirtualFileInfo [*]
+    + listContent(userId: String, virtualPath: String): VirtualFileInfo [*]
+    + listContent(): VirtualFileInfo [*]
 }
 
 ' Classes
 
 class VirtualFileInfo <<record>> {
-    virtualPath:String
-    isDirectory:boolean
-    size:long
-    userId:String
-    physicalPath:String
+    virtualPath: String
+    isDirectory: boolean
+    size: long
+    userId: String
+    physicalPath: String
 }
 
 class OurFileDeduplicationBootstrap {}
 
 class GlobalDeduplicationDetector {
-    - DEDUPLICATOR:UnitaryDeduplicationStrategy
+    - DEDUPLICATOR: UnitaryDeduplicationStrategy
 }
 
 class FileDedupApi {
-    - VFS:VirtualFileSystem
-    - getDeduplicator(json:String):BatchDeduplicationStrategy
+    - VFS: VirtualFileSystem
+    - getDeduplicator(json: String): BatchDeduplicationStrategy
 }
 
 class JSONUtils {
-    - {static} getValue(json:String, key:String):String
-    + {static} decode(json:String):Request
-    + {static} encode(fileGroups:VirtualFileInfo [*][*]):String
-    + {static} encodeGroup(group:VirtualFileInfo [*]):String
-    + {static} encode(errorMessage:String):String
+    - {static} getValue(json: String, key: String): String
+    + {static} decode(json: String): Request
+    + {static} encode(fileGroups: VirtualFileInfo [*][*]): String
+    + {static} encodeGroup(group: VirtualFileInfo [*]): String
+    + {static} encode(errorMessage: String): String
 }
 
 class Request <<record>> {
-    actionType:ActionType
-    scanType:ScanType
-    path:String
-    userId:String
+    actionType: ActionType
+    scanType: ScanType
+    path: String
+    userId: String
 }
 
 abstract class AbstractHybridDeduplicatorTemplate<S> {
-    - GROUPS:FileSignature<Ѕ> [*][*]
-    # isMatch(s1:S, s2:S):boolean
-    # computeSignature(path:Path):S [0..1]
-    - add(file:VirtualFileInfo, signature:S)
-    + dump():VirtualFileInfo [*][*]
-    + getDuplicate(path:Path):VirtualFileInfo [0..1]
+    - GROUPS: FileSignature<Ѕ> [*][*]
+    # isMatch(s1: S, s2: S): boolean
+    # computeSignature(path: Path): S [0..1]
+    - add(file: VirtualFileInfo, signature: S)
+    + dump(): VirtualFileInfo [*][*]
+    + getDuplicate(path: Path): VirtualFileInfo [0..1]
 }
 
 class FileSignature<S> <<record>> {
-    file:VirtualFileInfo
-    signature:S
+    file: VirtualFileInfo
+    signature: S
 }
 
 class DeduplicatorFactory {
-    + {static} createBatchDeduplicator(scanType:ScanType, VirtualFileInfo [*] files):BatchDeduplicationStrategy
-    + {static} createUnitaryDeduplicator(scanType:ScanType, VirtualFileInfo [*] files):UnitaryDeduplicationStrategy
+    + {static} createBatchDeduplicator(scanType: ScanType, VirtualFileInfo [*] files): BatchDeduplicationStrategy
+    + {static} createUnitaryDeduplicator(scanType: ScanType, VirtualFileInfo [*] files): UnitaryDeduplicationStrategy
 }
 
 class ExactJavaDeduplicator {
-    + isMatch(s1:String, s2:String):boolean
-    + computeSignature(path:Path):String [0..1]
+    + isMatch(s1: String, s2: String): boolean
+    + computeSignature(path: Path): String [0..1]
 }
 
 class NativeCDeduplicator {
-    - {static} freeAfterDump(memory:MemorySegment)
+    - {static} freeAfterDump(memory: MemorySegment)
 }
 
 class SimilarityBasedDeduplicator {
-    + isMatch(mat1:Mat, mat2:Mat):boolean
-    + computeSignature(path:Path):Mat [0..1]
+    + isMatch(mat1: Mat, mat2: Mat): boolean
+    + computeSignature(path: Path): Mat [0..1]
+}
+
+class FileSystemUtils {
+    + getAllFilesRecursively(vfs: VirtualFileSystem): VirtualFileInfo [*]
+    + getAllFilesRecursively(vfs: VirtualFileSystem, userId: String, path: String): VirtualFileInfo [*]
 }
 
 ' Relations
 
-OurFileDeduplicationBootstrap ..|> FileDeduplicationBootstrap
-GlobalDeduplicationDetector ..|> StorageChecker
-FileDedupApi ..|> FrontendGate
-AbstractHybridDeduplicatorTemplate *--> "[*][*]" FileSignature
-AbstractHybridDeduplicatorTemplate ..|> BatchDeduplicationStrategy
-AbstractHybridDeduplicatorTemplate ..|> UnitaryDeduplicationStrategy
-ExactJavaDeduplicator --|> AbstractHybridDeduplicatorTemplate: <<String>>
-NativeCDeduplicator ..|> BatchDeduplicationStrategy
-SimilarityBasedDeduplicator --|> AbstractHybridDeduplicatorTemplate: <<Mat>>
+OurFileDeduplicationBootstrap .up.|> FileDeduplicationBootstrap
+GlobalDeduplicationDetector .up.|> StorageChecker
+FileDedupApi .up.|> FrontendGate
+AbstractHybridDeduplicatorTemplate *-down-> "[*][*]" FileSignature
+AbstractHybridDeduplicatorTemplate .up.|> BatchDeduplicationStrategy
+AbstractHybridDeduplicatorTemplate .up.|> UnitaryDeduplicationStrategy
+ExactJavaDeduplicator -up-|> AbstractHybridDeduplicatorTemplate:  <<String>>
+NativeCDeduplicator .up.|> BatchDeduplicationStrategy
+SimilarityBasedDeduplicator -up-|> AbstractHybridDeduplicatorTemplate:  <<Mat>>
 FileDedupApi ..> JSONUtils
 VirtualFileSystem ..> VirtualFileInfo
-FileDedupApi o-->"1" VirtualFileSystem
+FileDedupApi o-down->"1" VirtualFileSystem
 FileDedupApi ..> BatchDeduplicationStrategy
 FileDedupApi ..> DeduplicatorFactory
 FileDedupApi ..> VirtualFileInfo
@@ -143,13 +148,20 @@ JSONUtils ..> ScanType
 FileDeduplicationBootstrap ..> FrontendGate
 FileDeduplicationBootstrap ..> StorageChecker
 FileDeduplicationBootstrap ..> VirtualFileSystem
-OurFileDeduplicationBootstrap o-->"1" FrontendGate
-OurFileDeduplicationBootstrap o-->"1" StorageChecker
+OurFileDeduplicationBootstrap o-down->"1" FrontendGate
+OurFileDeduplicationBootstrap o-down->"1" StorageChecker
 StorageChecker ..> VirtualFileInfo
 DeduplicatorFactory ..> ExactJavaDeduplicator
 DeduplicatorFactory ..> NativeCDeduplicator
 DeduplicatorFactory ..> SimilarityBasedDeduplicator
-GlobalDeduplicationDetector o-->"1" UnitaryDeduplicationStrategy
+GlobalDeduplicationDetector o-down->"1" UnitaryDeduplicationStrategy
 GlobalDeduplicationDetector ..> DeduplicatorFactory
+FileSystemUtils ..> VirtualFileSystem
+FileSystemUtils ..> VirtualFileInfo
+FileDedupApi ..> FileSystemUtils
+GlobalDeduplicationDetector ..> FileSystemUtils
+
+' StorageChecker -[hidden]right- FrontendGate
+' GlobalDeduplicationDetector -[hidden]right- FileDedupApi
 
 @enduml
