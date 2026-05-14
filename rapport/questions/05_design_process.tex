@@ -1,1 +1,17 @@
-\section{Conclusion}
+\section{Design process}
+
+The first challenge we faced was simply understanding exactly what we were asked to build.
+We eventually figured it out after carefully reading the documentation for the provided interfaces.
+
+We started by implementing the three deduplication engines because we assumed the architecture would be straightforward: three classes implementing the same strategy interface.
+However, we ran into a problem because the C library cannot implement unitary deduplication.
+To fix this, we decided to split the strategy into two separate interfaces, as described in the section \ref{sec:strategy}.
+
+During this process, we realized that the \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} shared a lot of the same logic. This led us to create the \texttt{AbstractHybridDeduplicatorTemplate} to consolidate those similarities.
+
+Once the engines were ready, we needed a way to instantiate them. We created a \texttt{DeduplicatorFactory} to centralize this logic, which also handles checking the OS for compatibilitywith the C engine.
+
+Finally, we built the classes that implement the required interfaces.
+This involved creating a utility class for JSON encoding and decoding, as well as another utility to retrieve the necessary files from the \texttt{VirtualFileSystem}.
+
+The more we progressed the least difficult the project became.

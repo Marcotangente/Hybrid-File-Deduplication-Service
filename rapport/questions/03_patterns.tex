@@ -1,6 +1,6 @@
 \section{Design patterns}
 
-\subsection{Strategy: \texttt{UnitaryDeduplicationStrategy} and \texttt{BatchDeduplicationStrategy}}
+\subsection{Strategy: \texttt{UnitaryDeduplicationStrategy} and \texttt{BatchDeduplicationStrategy}} \label{sec:strategy}
 
 The requirement for three distinct deduplication engines naturally necessitated the use of the Strategy Pattern
 to handle these interchangeable algorithms.
@@ -33,4 +33,12 @@ as it prevents modification of all other classes in the system when new engines 
 
 \subsection{Template: \texttt{AbstractHybridDeduplicatorTemplate}}
 
+During development, we identified that the \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} shared a common algorithmic structure:
+iterating through the files, generating a unique "signature" for each file (a cryptographic hash or an image matrix, in this case), and grouping files based on signature comparisons.
 
+We implemented the Template Method pattern to encapsulate this invariant grouping logic in the AbstractHybridDeduplicatorTemplate class.
+This ensures centralization of the core logic and easy specialization: sublasses are only responsible for implementing two operations, \texttt{computeSignature} and \texttt{isMatch}.
+
+It significantly simplifies the addition of future deduplication methods which have the same logic.
+However, it adds a layer of abstraction and introduces a rigid inheritance hierarchy, which may not be suitable for all potential subclasses,
+because only the first signature is kept for each group.
