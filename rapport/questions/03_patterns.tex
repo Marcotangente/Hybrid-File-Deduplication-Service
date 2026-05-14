@@ -7,12 +7,12 @@ to handle these interchangeable algorithms.
 This pattern encapsulates each algorithm, allowing the service to remain decoupled from the specific logic used to identify duplicates.
 This ensures that the system can swap implementations at runtime when needed.
 
-Initially, we designed a single strategy interface to serve both the \texttt{FileDedupApi} and the \texttt{GlobalDeduplicationDetector}.
+Initially, we designed a single strategy interface to serve both the \texttt{FileDedupApi} and the \texttt{Global\-Deduplication\-Detector}.
 However, because the legacy C library lacks a function to perform unitary deduplication,
 the \texttt{NativeCDeduplicator} would have been forced to implement a method it cannot support.
 This would have violated the Interface Segregation and Liskov Substitution Principles.
 
-Consequently, we developed two distinct strategies: \texttt{UnitaryDeduplicationStrategy} and \texttt{BatchDeduplicationStrategy}.
+Consequently, we developed two distinct strategies: \texttt{Unitary\-Deduplication\-Strategy} and \texttt{Batch\-Deduplication\-Strategy}.
 Beyond complying with SOLID principles, this split effectively mirrors the diverging requirements of the Frontend Team and the Storage Team.
 The primary trade-off is the requirement to have two separate interfaces, which may be viewed as an abstraction overhead.
 
@@ -21,7 +21,7 @@ The primary trade-off is the requirement to have two separate interfaces, which 
 To manage the instantiation of our strategies, which involves several conditional checks, we implemented a Simple Factory. 
 While this is not a formal Factory Method or Abstract Factory design pattern,
 its purpose is to encapsulate the conditional logic and centralize the instantiation of the strategies.
-The clients (\texttt{FileDedupApi} and \texttt{GlobalDeduplicationDetector}) only need to know which strategy interface and what scan type they require,
+The clients (\texttt{FileDedupApi} and \texttt{Global\-Deduplication\-Detector}) only need to know which strategy interface and what scan type they require,
 remaining entirely unaware of the logic used to select the concrete implementation.
 
 This approach enforces the Single Responsibility and Dependency Inversion principles.
@@ -33,10 +33,10 @@ as it prevents modification of all other classes in the system when new engines 
 
 \subsection{Template: \texttt{AbstractHybridDeduplicatorTemplate}}
 
-During development, we identified that the \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} shared a common algorithmic structure:
+During development, we identified that the \texttt{Exact\-Java\-Deduplicator} and \texttt{Similarity\-Based\-Deduplicator} shared a common algorithmic structure:
 iterating through the files, generating a unique "signature" for each file (a cryptographic hash or an image matrix, in this case), and grouping files based on signature comparisons.
 
-We implemented the Template Method pattern to encapsulate this invariant grouping logic in the AbstractHybridDeduplicatorTemplate class.
+We implemented the Template Method pattern to encapsulate this invariant grouping logic in the \texttt{Abstract\-Hybrid\-Deduplicator\-Template} class.
 This ensures centralization of the core logic and easy specialization: sublasses are only responsible for implementing two operations, \texttt{computeSignature} and \texttt{isMatch}.
 
 It significantly simplifies the addition of future deduplication methods which have the same logic.

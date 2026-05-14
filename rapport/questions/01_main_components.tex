@@ -1,15 +1,15 @@
 \section{Main components}
 
 The two entry points of the service are the \texttt{FileDedupApi}, which implements the \texttt{FrontendGate} interface.
-and the \texttt{GlobalDeduplicationDetector}, which implements the \texttt{StorageChecker} interface.
+and the \texttt{Global\-DeduplicationDetector}, which implements the \texttt{StorageChecker} interface.
 They both link the outside world to the engines by asking the \texttt{FileSystemUtils} the list of all files needed,
 giving it to the \texttt{DeduplicatorFactory} which instantiate a deduplication engine with these files,
 then asking the engine to perform the work.
 The \texttt{FileDedupApi} first calls the \texttt{JSONUtils} to make a Request object and give the result of the deduplication to the \texttt{JSONUtils} to output it in the expected format.
 
-The \texttt{OurFileDeduplicationBootstrap} instantiates the \texttt{FileDedupApi} and the \texttt{GlobalDeduplicationDetector}.
+The \texttt{Our\-FileDeduplication\-Bootstrap} instantiates the \texttt{FileDedupApi} and the \texttt{Global\-Deduplication\-Detector}.
 
-For the deduplication engines, there are two deduplication strategies: \texttt{BatchDeduplicationStrategy} and \texttt{UnitaryDeduplicationStrategy}.
+For the deduplication engines, there are two deduplication strategies: \texttt{Batch\-Deduplication\-Strategy} and \texttt{Unitary\-Deduplication\-Strategy}.
 The implementations of the first are capable of meeting the needs of the Frontend Team,
 and the Storage Team can use the implementations of the second strategy for its needs.
 
@@ -20,6 +20,6 @@ There are three implementations:
 \item \texttt{NativeCDeduplicator}, which implements only the \texttt{UnitaryDeduplicationStrategy}, by using the Filededup library we made in the first project.
 \end{itemize}
 
-Both \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} are subclasses of \texttt{AbstractHybridDeduplicatorTemplate},
+Both \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} are subclasses of \texttt{Abstract\-Hybrid\-Deduplicator\-Template},
 which contains the logic for deduplication based on the idea of
 associating a file with a signature.
