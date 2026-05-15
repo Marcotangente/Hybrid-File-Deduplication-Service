@@ -1,1 +1,41 @@
-\section{truc Porto}
+\section{Limitations and Areas for Improvement}
+
+\subsection{Computational Complexity}
+
+In the current implementation of \texttt{AbstractHybridDeduplicatorTemplate.add()}, the system iterates through every existing group to find a match for each new file.
+This results in an algorithmic complexity of $\mathcal O(N \cdot G)$, where $N$ is the number of files and $G$ is the number of groups.
+\begin{itemize}
+    \item \textbf{Possible improvement:} Allow subclasses to transition to a HashMap where it's possible.
+    This would optimize group lookups to $\mathcal O(1)$ on average, significantly increasing performance for large datasets,
+    but would only work for the implementation where the \texttt{isMatch} method just use the \texttt{equals} method.
+\end{itemize}
+
+\subsection{Redundant Hashing}
+
+Currently, the \texttt{ExactJavaDeduplicator} hashes the entire content of every file encountered during the scan.
+\begin{itemize}
+    \item \textbf{Possible improvement:} We could implement the same optimization as we did in the first project: first comparing file sizes.
+    Since files with different sizes cannot be identical, the expensive hashing process can be skipped entirely for unique sizes.
+    The problem is that the template does not allow that, so the whole deduplication logic will have to be rewritten.
+\end{itemize}
+
+\subsection{Native Memory Management}
+
+In \texttt{NativeCDeduplicator}, the system utilizes Java's \texttt{Cleaner} to free native memory.
+However, this introduces latency in the cleaning process, as the cleanup only triggers when the JVM decides to perform garbage collection.
+If a large number of deduplicators are instantiated in quick succession, the system risk exhausting native memory before the GC triggers.
+
+\subsection{Brittle JSON Parsing}
+
+The \texttt{JSONUtils} class manually parses JSON strings using Regular Expressions, which is notoriously brittle for parsing structured data.
+If the frontend sends JSON with different spacing, nested objects, or string values containing escaped quotes (e.g., \texttt{"/user/my \"cool\" photo.jpg"}),
+the regex will fail or parse incorrectly.
+\begin{itemize}
+    \item \textbf{Improvement:} Utilize a robust library. This would eliminate brittleness, simplify the utility code, and handle edge cases automatically.
+\end{itemize}
+
+\subsection{Streaming Limitations}
+
+To guarantee that a group of duplicates is complete, the application must traverse the entire specified directory and compute signatures for all relevant files before emitting the results.
+Consequently, the \texttt{acceptStream} method cannot provide real-time, progressive feedback, the client must wait for the full scan to finish before receiving the first item in the stream.
+

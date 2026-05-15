@@ -78,11 +78,7 @@ public class TestDedup {
     // Checks that FileSystemUtils recursively traverses directories and returns only files
     @Test
     void testGetAllFilesRecursively() {
-        // fake VFS simulating this structure:
-        // root
-        // ├── docs/              (directory)
-        // │   └── statement.pdf  (file)
-        // └── hello.txt          (file)
+        
         VirtualFileSystem fakeVFS = new VirtualFileSystem() {
             @Override
             public List<VirtualFileInfo> listContent(String userId, String path) {

@@ -19,7 +19,10 @@ public class DeduplicatorFactory {
         return new ExactJavaDeduplicator(files);
     }
 
-    public static UnitaryDeduplicationStrategy createUnitaryDeduplicator(List<VirtualFileInfo> files) {
-        return new ExactJavaDeduplicator(files);
+    public static UnitaryDeduplicationStrategy createUnitaryDeduplicator(ScanType scanType, List<VirtualFileInfo> files) {
+        return switch (scanType) {
+            case EXACT -> new ExactJavaDeduplicator(files);
+            case SIMILAR -> new SimilarityBasedDeduplicator(files);
+        };
     }
 }
