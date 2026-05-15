@@ -1,8 +1,68 @@
-\section{Comparaison empirique}
+\section*{Quality Assurance \& Test Plan}
 
-\subsection{Liste}
+To ensure the quality of the File Deduplication Service, we focused on three main
+characteristics:
 
-\subsection{Arbre simple}
+\subsection*{1. Functional Correctness}
 
-\subsection{Arbre 2D}
+The most important property of this service is that it finds the right duplicates.The Java
+exact deduplicator must group files with identical content, the C library must produce the 
+same groupings, and the similarity engine must correctly match visually similar images. The 
+recursive file walker must also return only actual files, never directories.
 
+We verify this with four tests. \texttt{testJava()} checks that exact duplicates are
+grouped and that a non-duplicate file returns empty from \texttt{getDuplicate()}.
+\texttt{testC()} runs the same files through the native library and checks the output.
+\texttt{testSimilarity()} feeds similar images (original and upscaled versions) to the
+OpenCV engine and checks they are grouped. Finally, \texttt{testGetAllFilesRecursively()}
+uses a fake VFS with a nested directory structure and asserts that only files are returned.
+
+\subsection*{2. Maintainability}
+
+We address the Maintainability of the code through three
+design patterns. The \textbf{Strategy pattern} (via \texttt{BatchDeduplicationStrategy}
+and \texttt{UnitaryDeduplicationStrategy}) means a new engine can be added by simply
+implementing an interface, with no changes needed in \texttt{FileDedupApi} or
+\texttt{GlobalDeduplicationDetector}. The \textbf{Template Method pattern} in
+\texttt{AbstractHybridDeduplicatorTemplate} provides the shared grouping algorithm,
+so \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} only need
+to define how to compute and compare signatures. The \textbf{Factory pattern} in
+\texttt{DeduplicatorFactory} centralises engine selection, keeping the rest of the
+codebase unaware of which concrete implementation is used.
+
+We also applied the Single Responsibility Principle throughout: \texttt{FileSystemUtils}
+handles file traversal, \texttt{FileDedupApi} handles JSON communication, and
+\texttt{GlobalDeduplicationDetector} handles storage-level deduplication. Each class
+has one clear reason to change.
+
+
+\subsection*{3. Reliability}
+
+The service must handle failure cases without crashing. Two situations are particularly
+relevant: a file that cannot be read (missing, corrupted, or not an image for the
+similarity engine), and a malformed JSON request sent to the API.
+
+In \texttt{AbstractHybridDeduplicatorTemplate}, \texttt{computeSignature()} returns an
+\texttt{Optional}, so unreadable files are silently skipped via \texttt{ifPresent()}
+without affecting the rest of the deduplication. In \texttt{FileDedupApi}, both
+\texttt{accept()} and \texttt{acceptStream()} wrap their logic in a \texttt{try/catch},
+so any unexpected error is returned as a structured JSON error response rather than
+crashing the service.
+
+\subsection*{Test Plan Summary}
+
+All five tests are implemented in \texttt{TestDedup.java}
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Test} & \textbf{What it verifies} \\
+\hline
+\texttt{testInit()} & ServiceLoader correctly discovers our bootstrap class \\
+\texttt{testJava()} & Exact deduplication and non-duplicate detection \\
+\texttt{testC()} & Native C library produces correct duplicate groups \\
+\texttt{testSimilarity()} & Similar images are grouped by the OpenCV engine \\
+\texttt{testGetAllFilesRecursively()} & Recursive traversal returns only files, not directories \\
+\hline
+\end{tabular}
+\end{center}
