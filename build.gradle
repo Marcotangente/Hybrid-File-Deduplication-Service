@@ -38,6 +38,7 @@ dependencies {
 
 shadowJar {
     archiveFileName = 'Deduplicator.jar'
+    destinationDirectory = layout.projectDirectory
 }
 
 jextract.libraries {

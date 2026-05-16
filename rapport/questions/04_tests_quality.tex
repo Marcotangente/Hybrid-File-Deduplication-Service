@@ -22,7 +22,7 @@ We address the maintainability of the code through three
 design patterns. The \textbf{Strategy pattern} (via \texttt{BatchDeduplicationStrategy}
 and \texttt{UnitaryDeduplicationStrategy}) means a new engine can be added by simply
 implementing an interface, with no changes needed in \texttt{FileDedupApi} or
-\texttt{GlobalDeduplicationDetector}. The \textbf{Template Method pattern} in
+\texttt{Global\-Deduplication\-Detector}. The \textbf{Template Method pattern} in
 \texttt{AbstractHybridDeduplicatorTemplate} provides the shared grouping algorithm,
 so \texttt{ExactJavaDeduplicator} and \texttt{SimilarityBasedDeduplicator} only need
 to define how to compute and compare signatures. The \textbf{Factory pattern} in
@@ -44,7 +44,7 @@ In \texttt{AbstractHybridDeduplicatorTemplate}, \texttt{computeSignature()} retu
 without affecting the rest of the deduplication. In \texttt{FileDedupApi}, both
 \texttt{accept()} and \texttt{acceptStream()} wrap their logic in a \texttt{try/catch},
 so any unexpected error is returned as a structured JSON error response rather than
-crashing the service. \texttt{testGlobalDeduplicationDetector()} further verifies this
+crashing the service. \texttt{test\-Global\-Deduplication\-Detector()} further verifies this
 by checking that a unique file correctly returns no duplicate.
 
 \subsection*{Test Plan Summary}
